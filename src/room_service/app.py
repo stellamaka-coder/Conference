@@ -1,3 +1,4 @@
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from bson import ObjectId
@@ -13,6 +14,17 @@ app = FastAPI(
     title="Room and Location Service",
     description="Manages conference locations and rooms",
     version="1.0.0"
+)
+
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "https://didactic-space-dollop-r7665rp9p9g5cwvx5-5173.app.github.dev"
+    ],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 

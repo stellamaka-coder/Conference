@@ -1,0 +1,175 @@
+
+.auth-page {
+  min-height: 100vh;
+  background: #f6f8fc;
+}
+
+.auth-header {
+  max-width: 1200px;
+  margin: auto;
+  padding: 24px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.auth-switch {
+  color: #8d0d53;
+  font-size: 14px;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.auth-switch:hover {
+  color: #bd0068;
+}
+
+.auth-switch strong {
+  color: #8d0d53;
+}
+
+.auth-container {
+  min-height: calc(100vh - 85px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 45px 20px;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 460px;
+  padding: 42px;
+  border: 1px solid #e8edf5;
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 15px 45px rgba(34, 58, 100, 0.08);
+}
+
+.auth-card h1 {
+  margin: 15px 0 10px;
+  color: #172b4d;
+  font-size: 32px;
+}
+
+.auth-description {
+  margin-bottom: 30px;
+  color: #748098;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.form-group {
+  margin-bottom: 20px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 8px;
+  color: #263957;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.form-group input {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #dce3ef;
+  border-radius: 8px;
+  outline: none;
+  color: #172b4d;
+  font-size: 14px;
+}
+
+.form-group input:focus {
+  border-color: #8d0d53;
+  box-shadow: 0 0 0 3px rgba(36, 87, 214, 0.1);
+}
+
+.auth-submit {
+  width: 100%;
+  padding: 15px;
+  border: none;
+  border-radius: 8px;
+  background: #8d0d53;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-submit:hover {
+  background: #6c0a40;
+}
+
+.auth-bottom {
+  margin: 25px 0 0;
+  text-align: center;
+  color: #748098;
+  font-size: 13px;
+}
+
+.auth-bottom a {
+  color: #8d0d53;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (max-width: 480px) {
+  .auth-header {
+    padding: 18px;
+    gap: 12px;
+  }
+
+  .auth-card {
+    padding: 28px 22px;
+  }
+
+  .auth-card h1 {
+    font-size: 27px;
+  }
+}
+
+.auth-button {
+  display: inline-block;
+  background-color: #6c0a40;
+  color: white;
+  text-decoration: none;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-weight: 600;
+  transition: background-color 0.3s ease;
+}
+
+.auth-button:hover {
+  background-color: #bd0068;
+  color: white;
+}
+
+.booking-details {
+  background: #f6f8fc;
+  padding: 20px;
+  border-radius: 10px;
+  margin-bottom: 25px;
+}
+
+.booking-details h2 {
+  color: #172b4d;
+  margin-top: 0;
+}
+
+.booking-details p {
+  color: #65718a;
+  font-size: 14px;
+  margin: 10px 0;
+}
+
+.auth-submit:disabled {
+  background: #a8a8a8;
+  cursor: not-allowed;
+}
+
+.auth-header nav {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}

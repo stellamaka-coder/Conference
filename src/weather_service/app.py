@@ -1,6 +1,6 @@
 import random
 from datetime import datetime
-
+from fastapi.middleware.cors import CORSMiddleware
 from bson import ObjectId
 from bson.errors import InvalidId
 from fastapi import FastAPI, HTTPException
@@ -17,6 +17,15 @@ app = FastAPI(
     version="1.0.0"
 )
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "https://didactic-space-dollop-r7665rp9p9g5cwvx5-5173.app.github.dev"
+    ],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 @app.on_event("startup")
 def startup():
