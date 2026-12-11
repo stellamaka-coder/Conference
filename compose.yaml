@@ -1,0 +1,45 @@
+
+services:
+  auth-service:
+    image: celestial-auth:test
+    restart: unless-stopped
+    environment:
+      MONGO_URI: ${MONGO_URI:?MONGO_URI must be set in .env}
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY must be set in .env}
+
+  room-service:
+    image: celestial-rooms:test
+    restart: unless-stopped
+    environment:
+      MONGO_URI: ${MONGO_URI:?MONGO_URI must be set in .env}
+
+  weather-service:
+    image: celestial-weather:test
+    restart: unless-stopped
+    environment:
+      MONGO_URI: ${MONGO_URI:?MONGO_URI must be set in .env}
+
+  booking-service:
+    image: celestial-booking:test
+    restart: unless-stopped
+    environment:
+      MONGO_URI: ${MONGO_URI:?MONGO_URI must be set in .env}
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY must be set in .env}
+      WEATHER_SERVICE_URL: http://weather-service:8001
+      ROOM_SERVICE_URL: http://room-service:8002
+      AUTH_SERVICE_PUBLIC_URL: http://auth-service:8004
+    depends_on:
+      - auth-service
+      - room-service
+      - weather-service
+
+  frontend:
+    image: celestial-frontend:test
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - auth-service
+      - room-service
+      - weather-service
+      - booking-service

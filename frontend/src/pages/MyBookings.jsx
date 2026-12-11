@@ -4,47 +4,74 @@ import { Link } from 'react-router-dom'
 import logo from '../assets/Logo.png'
 import '../styles/Auth.css'
 
-const BOOKING_SERVICE_URL =
-  'https://didactic-space-dollop-r7665rp9p9g5cwvx5-8003.app.github.dev'
-
 function MyBookings() {
   const [bookings, setBookings] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  useEffect(() => {
-    async function fetchBookings() {
-      const token = localStorage.getItem('access_token')
+  async function fetchBookings() {
+    const token = localStorage.getItem('access_token')
 
-      if (!token) {
-        setError('Please log in to view your bookings.')
-        setLoading(false)
-        return
+    if (!token) {
+      setError('Please log in to view your bookings.')
+      setLoading(false)
+      return
+    }
+
+    try {
+      const response = await fetch('/api/bookings/bookings', {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.detail || 'Unable to load bookings.')
       }
 
-      try {
-        const response = await fetch(`${BOOKING_SERVICE_URL}/bookings`, {
+      setBookings(data.bookings || [])
+    } catch (error) {
+      setError(error.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    fetchBookings()
+  }, [])
+
+  async function cancelBooking(bookingId) {
+    if (!window.confirm('Are you sure you want to cancel this booking?')) {
+      return
+    }
+
+    const token = localStorage.getItem('access_token')
+
+    try {
+      const response = await fetch(
+        `/api/bookings/bookings/${bookingId}/cancel`,
+        {
+          method: 'PATCH',
           headers: {
             Authorization: `Bearer ${token}`,
           },
-        })
-
-        const data = await response.json()
-
-        if (!response.ok) {
-          throw new Error(data.detail || 'Unable to load bookings.')
         }
+      )
 
-        setBookings(data.bookings || [])
-      } catch (error) {
-        setError(error.message)
-      } finally {
-        setLoading(false)
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.detail || 'Unable to cancel booking.')
       }
-    }
 
-    fetchBookings()
-  }, [])
+      await fetchBookings()
+    } catch (error) {
+      setError(error.message)
+    }
+  }
 
   return (
     <div className="auth-page">
@@ -55,13 +82,8 @@ function MyBookings() {
         </Link>
 
         <nav>
-          <Link to="/" className="auth-switch">
-            Home
-          </Link>
-
-          <Link to="/rooms" className="auth-switch">
-            Explore Rooms
-          </Link>
+          <Link to="/" className="auth-switch">Home</Link>
+          <Link to="/rooms" className="auth-switch">Explore Rooms</Link>
         </nav>
       </header>
 
@@ -70,11 +92,10 @@ function MyBookings() {
           <span className="eyebrow">YOUR ACCOUNT</span>
           <h1>My Bookings</h1>
           <p className="auth-description">
-            View your conference room reservations.
+            View and manage your conference room reservations.
           </p>
 
           {loading && <p>Loading your bookings...</p>}
-
           {error && <p role="alert">{error}</p>}
 
           {!loading && !error && bookings.length === 0 && (
@@ -87,7 +108,7 @@ function MyBookings() {
           )}
 
           {!loading && bookings.map((booking) => (
-            <div className="booking-details" key={booking.id || booking.booking_id}>
+            <div className="booking-details" key={booking.booking_id}>
               <h2>{booking.room}</h2>
               <p><strong>Location:</strong> {booking.location}</p>
               <p><strong>Date:</strong> {booking.booking_date}</p>
@@ -96,6 +117,23 @@ function MyBookings() {
                 <strong>Final price:</strong> £
                 {Number(booking.final_price).toFixed(2)}
               </p>
+              <p>
+                <strong>Status:</strong> {booking.status || 'confirmed'}
+              </p>
+
+              {booking.status !== 'cancelled' && (
+                <button
+                  type="button"
+                  className="auth-submit"
+                  onClick={() => cancelBooking(booking.booking_id)}
+                >
+                  Cancel Booking
+                </button>
+              )}
+
+              {booking.status === 'cancelled' && (
+                <p>This booking has been cancelled.</p>
+              )}
             </div>
           ))}
         </div>

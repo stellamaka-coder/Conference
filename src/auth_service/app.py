@@ -115,9 +115,10 @@ def register_user(user: UserCreate):
         )
 
     new_user = {
-        "username": username,
-        "email": email,
-        "password": hash_password(user.password)
+    "username": username,
+    "email": email,
+    "password": hash_password(user.password),
+    "role": "user"
     }
 
     try:
@@ -156,14 +157,20 @@ def login_user(
             detail="Incorrect username or password"
         )
 
+    role = user.get("role", "user")
+
     access_token = create_access_token(
-        data={"sub": user["username"]}
+        data={
+            "sub": user["username"],
+            "role": role
+        }
     )
 
     return {
         "status": "success",
         "message": "Login successful",
         "username": user["username"],
+        "role": user.get("role", "user"),
         "access_token": access_token,
         "token_type": "bearer"
     }

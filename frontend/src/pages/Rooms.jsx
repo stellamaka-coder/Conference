@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom'
 import logo from '../assets/Logo.png'
 import '../styles/Auth.css'
 
-const ROOM_SERVICE_URL = 'https://didactic-space-dollop-r7665rp9p9g5cwvx5-8002.app.github.dev'
 
 function Rooms() {
   const [rooms, setRooms] = useState([])
@@ -14,7 +13,7 @@ function Rooms() {
   useEffect(() => {
     async function fetchRooms() {
       try {
-        const response = await fetch(`${ROOM_SERVICE_URL}/rooms`)
+        const response = await fetch('/api/rooms/rooms')
 
         if (!response.ok) {
           throw new Error('Unable to load conference rooms.')

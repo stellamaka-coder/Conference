@@ -21,16 +21,26 @@ function Home() {
           <a href="#about">About</a>
         </nav>
 
-        <nav>
+        <nav className="account-nav">
+          
           {isLoggedIn ? (
             <>
-              <Link to="/my-bookings" className="account-link">My Bookings</Link>
+              <Link to="/my-bookings" className="account-link">
+                My Bookings
+              </Link>
+
+              {localStorage.getItem('role') === 'admin' && (
+                <Link to="/admin" className="account-link">
+                  Admin Dashboard
+                </Link>
+              )}
 
               <button
                 className="logout-button"
                 onClick={() => {
                   localStorage.removeItem('access_token')
                   localStorage.removeItem('username')
+                  localStorage.removeItem('role')
                   setIsLoggedIn(false)
                 }}
               >

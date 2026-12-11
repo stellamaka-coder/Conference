@@ -3,8 +3,7 @@ import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import logo from '../assets/Logo.png'
 import '../styles/Auth.css'
-const WEATHER_SERVICE_URL = 'https://didactic-space-dollop-r7665rp9p9g5cwvx5-8001.app.github.dev/'
-const BOOKING_SERVICE_URL = 'https://didactic-space-dollop-r7665rp9p9g5cwvx5-8003.app.github.dev'
+const BOOKING_SERVICE_URL = '/api/bookings/bookings'
 
 function Booking() {
   const location = useLocation()
@@ -29,7 +28,7 @@ async function fetchWeather(date) {
 
   try {
     const response = await fetch(
-      `${WEATHER_SERVICE_URL}forecast?location=${encodeURIComponent(room.location)}&date=${date}`
+      `/api/weather/forecast?location=${encodeURIComponent(room.location)}&date=${date}`
     )
 
     const data = await response.json()
@@ -66,7 +65,7 @@ async function confirmBooking() {
 
   try {
     const response = await fetch(
-      `${BOOKING_SERVICE_URL}/bookings`,
+      BOOKING_SERVICE_URL,
       {
         method: 'POST',
         headers: {

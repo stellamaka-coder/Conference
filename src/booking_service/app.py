@@ -1,7 +1,7 @@
 import os
 import httpx
 from dotenv import load_dotenv
-from datetime import datetime
+from datetime import datetime, timezone
 from fastapi.middleware.cors import CORSMiddleware
 from jose import jwt, JWTError
 from bson import ObjectId
@@ -76,9 +76,24 @@ class BookingCreate(BaseModel):
 
 @app.on_event("startup")
 def startup():
+    # Treat existing bookings as confirmed.
+    bookings_collection.update_many(
+        {"status": {"$exists": False}},
+        {"$set": {"status": "confirmed"}}
+    )
+
+    # Replace the old index with one that only reserves
+    # a room while its booking is confirmed.
+    indexes = bookings_collection.index_information()
+
+    if "room_id_1_booking_date_1" in indexes:
+        bookings_collection.drop_index("room_id_1_booking_date_1")
+
     bookings_collection.create_index(
         [("room_id", 1), ("booking_date", 1)],
-        unique=True
+        unique=True,
+        partialFilterExpression={"status": "confirmed"},
+        name="unique_active_room_booking"
     )
 
 
@@ -116,6 +131,15 @@ def get_current_user(token: str = Depends(oauth2_scheme)):
 
     return user
 
+# ADMIN PERMISSION CHECK
+
+def require_admin(current_user: dict = Depends(get_current_user)):
+    if current_user.get("role", "user") != "admin":
+        raise HTTPException(
+            status_code=403,
+            detail="Administrator access required"
+        )
+    return current_user
 
 # WEATHER-BASED PRICING
 
@@ -275,7 +299,8 @@ def create_booking(
         "booking_date": booking.booking_date,
         "base_price": room["base_price"],
         "temperature": temperature,
-        "final_price": final_price
+        "final_price": final_price,
+        "status": "confirmed"
     }
 
     try:
@@ -348,11 +373,159 @@ def get_all_bookings(
             "booking_date": booking["booking_date"],
             "base_price": booking["base_price"],
             "temperature": booking["temperature"],
-            "final_price": booking["final_price"]
+            "final_price": booking["final_price"],
+            "status": booking.get("status", "confirmed"),
+            "cancelled_by": booking.get("cancelled_by"),
+            "cancellation_type": booking.get("cancellation_type"),
+            "cancelled_at": booking.get("cancelled_at")
         })
 
     return {
         "status": "success",
         "total_bookings": len(result),
         "bookings": result
+    }
+
+
+# ADMIN: VIEW ALL BOOKINGS
+
+@app.get("/admin/bookings")
+def get_admin_bookings(
+    current_user: dict = Depends(require_admin)
+):
+    bookings = list(
+        bookings_collection.find().sort("booking_date", 1)
+    )
+
+    result = []
+
+    for booking in bookings:
+        room_record = rooms_collection.find_one({
+            "_id": booking["room_id"]
+        })
+
+        user_record = None
+
+        # Older bookings may not have a user_id.
+        if booking.get("user_id"):
+            user_record = users_collection.find_one({
+                "_id": booking["user_id"]
+            })
+
+        location_name = "Unknown"
+
+        if room_record and room_record.get("location_id"):
+            location_record = locations_collection.find_one({
+                "_id": room_record["location_id"]
+            })
+
+            if location_record:
+                location_name = location_record.get("name", "Unknown")
+
+        result.append({
+            "booking_id": str(booking["_id"]),
+            "username": user_record.get("username", "Unknown") if user_record else "Unknown",
+            "email": user_record.get("email", "Unknown") if user_record else "Unknown",
+            "room": room_record.get("name", "Unknown") if room_record else "Unknown",
+            "location": location_name,
+            "booking_date": booking.get("booking_date", "Unknown"),
+            "base_price": booking.get("base_price", 0),
+            "temperature": booking.get("temperature", 0),
+            "final_price": booking.get("final_price", 0),
+            "status": booking.get("status", "confirmed"),
+            "cancelled_by": booking.get("cancelled_by"),
+            "cancellation_type": booking.get("cancellation_type"),
+            "cancelled_at": booking.get("cancelled_at")
+        })
+
+    return {
+        "status": "success",
+        "total_bookings": len(result),
+        "bookings": result
+    }
+
+
+
+# USER: CANCEL OWN BOOKING
+
+@app.patch("/bookings/{booking_id}/cancel")
+def cancel_own_booking(
+    booking_id: str,
+    current_user: dict = Depends(get_current_user)
+):
+    try:
+        booking_object_id = ObjectId(booking_id)
+    except InvalidId:
+        raise HTTPException(status_code=400, detail="Invalid booking ID")
+
+    booking = bookings_collection.find_one({
+        "_id": booking_object_id,
+        "user_id": current_user["_id"]
+    })
+
+    if not booking:
+        raise HTTPException(status_code=404, detail="Booking not found")
+
+    if booking.get("status", "confirmed") == "cancelled":
+        raise HTTPException(status_code=409, detail="Booking is already cancelled")
+
+    cancelled_at = datetime.now(timezone.utc)
+
+    bookings_collection.update_one(
+        {"_id": booking_object_id},
+        {"$set": {
+            "status": "cancelled",
+            "cancelled_by": current_user["username"],
+            "cancellation_type": "user",
+            "cancelled_at": cancelled_at
+        }}
+    )
+
+    return {
+        "status": "success",
+        "message": "Booking cancelled successfully",
+        "booking_id": booking_id,
+        "cancelled_at": cancelled_at.isoformat()
+    }
+
+
+# ADMIN: CANCEL ANY BOOKING
+
+@app.patch("/admin/bookings/{booking_id}/cancel")
+def admin_cancel_booking(
+    booking_id: str,
+    current_user: dict = Depends(require_admin)
+):
+    try:
+        booking_object_id = ObjectId(booking_id)
+    except InvalidId:
+        raise HTTPException(status_code=400, detail="Invalid booking ID")
+
+    booking = bookings_collection.find_one({
+        "_id": booking_object_id
+    })
+
+    if not booking:
+        raise HTTPException(status_code=404, detail="Booking not found")
+
+    if booking.get("status", "confirmed") == "cancelled":
+        raise HTTPException(status_code=409, detail="Booking is already cancelled")
+
+    cancelled_at = datetime.now(timezone.utc)
+
+    bookings_collection.update_one(
+        {"_id": booking_object_id},
+        {"$set": {
+            "status": "cancelled",
+            "cancelled_by": current_user["username"],
+            "cancellation_type": "admin",
+            "cancelled_at": cancelled_at
+        }}
+    )
+
+    return {
+        "status": "success",
+        "message": "Booking cancelled by administrator",
+        "booking_id": booking_id,
+        "cancelled_at": cancelled_at.isoformat()
     }

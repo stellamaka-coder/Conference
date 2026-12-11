@@ -20,7 +20,7 @@ function Register() {
 
     try {
       const response = await fetch(
-        'https://didactic-space-dollop-r7665rp9p9g5cwvx5-8004.app.github.dev/register',
+        '/api/auth/register',
         {
           method: 'POST',
           headers: {

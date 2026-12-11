@@ -23,7 +23,7 @@ function Login() {
       formData.append('password', password)
 
       const response = await fetch(
-        'https://didactic-space-dollop-r7665rp9p9g5cwvx5-8004.app.github.dev/login',
+        '/api/auth/login',
         {
           method: 'POST',
           headers: {
@@ -46,6 +46,7 @@ function Login() {
       // Save the JWT token for authenticated requests
       localStorage.setItem('access_token', data.access_token)
       localStorage.setItem('username', data.username)
+      localStorage.setItem('role', data.role || 'user')
 
       setMessage('Login successful! Redirecting...')
 
