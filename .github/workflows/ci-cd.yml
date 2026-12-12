@@ -1,4 +1,4 @@
-
+```yaml
 name: Celestial CI/CD
 
 on:
@@ -120,3 +120,30 @@ jobs:
           tags: |
             ghcr.io/${{ github.repository_owner }}/celestial-frontend:latest
             ghcr.io/${{ github.repository_owner }}/celestial-frontend:${{ github.sha }}
+
+  deploy:
+    name: Deploy to AWS EC2
+    needs: publish
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Set up SSH
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.EC2_SSH_KEY }}
+
+      - name: Add EC2 host to known hosts
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+
+      - name: Deploy Celestial
+        run: |
+          ssh -o StrictHostKeyChecking=yes "$EC2_USER@$EC2_HOST" \
+            'cd ~/celestial && docker compose pull && docker compose up -d --remove-orphans'
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
