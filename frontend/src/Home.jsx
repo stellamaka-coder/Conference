@@ -12,7 +12,7 @@ function Home() {
       <header className="navbar">
         <a href="#" className="logo">
           <img src={logo} alt="Celestial Logo" className="logo-icon" />
-          <span>Celestial</span>
+          <span>Ethereal</span>
         </a>
 
         <nav className="nav-links">
